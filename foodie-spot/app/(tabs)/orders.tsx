@@ -1,6 +1,7 @@
 import { OrderCard } from "@/components/order-card";
 import { orderAPI } from "@/services/api";
 import { useTheme } from "@/contexts/theme-context";
+import { useI18n } from "@/contexts/i18n-context";
 import { Order } from "@/types";
 import { ShoppingBag } from "lucide-react-native";
 import { router } from "expo-router";
@@ -10,6 +11,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function OrdersScreen() {
     const { theme } = useTheme();
+    const { t } = useI18n();
     const [orders, setOrders] = useState<Order[]>([]);
     const [loading, setLoading] = useState(true);
     const [refreshing, setRefreshing] = useState(false);
@@ -37,7 +39,7 @@ export default function OrdersScreen() {
     return (
         <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]} edges={['top']}>
             <View style={[styles.header, { backgroundColor: theme.background, borderBottomColor: theme.border }]}>
-                <Text style={[styles.title, { color: theme.text }]}>Mes Commandes</Text>
+                <Text style={[styles.title, { color: theme.text }]}>{t('orders.title')}</Text>
             </View>
 
             <ScrollView style={styles.content} showsVerticalScrollIndicator={false} refreshControl={
@@ -48,7 +50,7 @@ export default function OrdersScreen() {
                 ) : orders.length === 0 ? (
                     <View style={styles.emptyState}>
                         <ShoppingBag size={64} color={theme.border} />
-                        <Text style={[styles.emptyText, { color: theme.muted }]}>Aucune commande trouvée.</Text>
+                        <Text style={[styles.emptyText, { color: theme.muted }]}>{t('orders.empty')}</Text>
                     </View>
                 ) : (
                     orders.map((order) => (

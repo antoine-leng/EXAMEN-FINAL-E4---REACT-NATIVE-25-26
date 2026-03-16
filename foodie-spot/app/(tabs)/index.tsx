@@ -6,6 +6,7 @@ import { RestaurantCard } from '@/components/restaurant-card';
 import { restaurantAPI } from '@/services/api';
 import { locationService } from '@/services/location';
 import { useTheme } from '@/contexts/theme-context';
+import { useI18n } from '@/contexts/i18n-context';
 import { Restaurant } from '@/types';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -13,6 +14,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 export default function HomeScreen() {
   const { theme } = useTheme();
+  const { t } = useI18n();
   const [restaurants, setRestaurants] = useState<Restaurant[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -60,33 +62,33 @@ export default function HomeScreen() {
         <View style={styles.locationContainer}>
           <MapPin size={20} color="#fff" />
           <View style={{ flex: 1 }}>
-            <Text style={styles.locationLabel}>Livraison à </Text>
+            <Text style={styles.locationLabel}>{t('home.deliveryTo')} </Text>
             <Text style={styles.locationText} numberOfLines={1}>{location}</Text>
           </View>
         </View>
 
         <TouchableOpacity style={[styles.searchBar, { backgroundColor: theme.card }]} onPress={() => router.push('/(tabs)/search')}>
           <Search size={20} color={theme.subtext} />
-          <Text style={[styles.searchPlaceholder, { color: theme.muted }]}>Rechercher un restaurant...</Text>
+          <Text style={[styles.searchPlaceholder, { color: theme.muted }]}>{t('home.searchPlaceholder')}</Text>
         </TouchableOpacity>
       </View>
 
       <ScrollView showsVerticalScrollIndicator={false} style={styles.content} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}>
         <View style={styles.promoBanner}>
-          <Text style={styles.promoLabel}>Offre spéciale</Text>
-          <Text style={styles.promoTitle}>-30% sur votre première commande</Text>
-          <Text style={styles.promoCode}>Code: FOODIE30</Text>
+          <Text style={styles.promoLabel}>{t('home.promoLabel')}</Text>
+          <Text style={styles.promoTitle}>{t('home.promoTitle')}</Text>
+          <Text style={styles.promoCode}>{t('home.promoCode')}</Text>
         </View>
 
         <CategoryList />
 
         <View style={styles.section}>
-          <Text style={[styles.sectionTitle, { color: theme.text }]}>À proximité</Text>
+          <Text style={[styles.sectionTitle, { color: theme.text }]}>{t('home.nearby')}</Text>
           {restaurants.map((restaurant) => (
             <RestaurantCard key={restaurant.id} restaurant={restaurant} onPress={() => router.push(`/restaurant/${restaurant.id}`)} />
           ))}
           {loading && <ActivityIndicator size="large" color="#FF6B35" style={styles.loader} />}
-          {!loading && restaurants.length === 0 && <Text style={[styles.emptyText, { color: theme.muted }]}>Aucun restaurant trouvé</Text>}
+          {!loading && restaurants.length === 0 && <Text style={[styles.emptyText, { color: theme.muted }]}>{t('home.noRestaurants')}</Text>}
         </View>
       </ScrollView>
     </SafeAreaView>

@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert, Image, ActivityIndicator, Switch } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTheme } from '@/contexts/theme-context';
+import { useI18n } from '@/contexts/i18n-context';
 import { router } from 'expo-router';
 import { MapPin, Heart, ShoppingBag, Phone, Share2, Camera, ChevronRight, LogOut } from 'lucide-react-native';
 import * as ImagePicker from 'expo-image-picker';
@@ -16,6 +17,7 @@ export default function ProfileScreen() {
 
   const toast = useToast();
   const { theme, isDark, toggleTheme } = useTheme();
+  const { t, locale, toggleLocale } = useI18n();
   const [user, setUser] = useState<User | null>(null);
   const [orderCount, setOrderCount] = useState<number>(0);
   const [loading, setLoading] = useState(true);
@@ -91,7 +93,7 @@ export default function ProfileScreen() {
   if (!user) {
     return (
       <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]} edges={['top']}>
-        <Text style={[styles.errorText, { color: theme.muted }]}>Impossible de charger le profil.</Text>
+        <Text style={[styles.errorText, { color: theme.muted }]}>{t('profile.error')}</Text>
       </SafeAreaView>
     );
   }
@@ -122,24 +124,24 @@ export default function ProfileScreen() {
         <View style={styles.stats}>
           <View style={styles.statItem}>
             <Text style={styles.statValue}>{orderCount}</Text>
-            <Text style={styles.statLabel}>Commandes</Text>
+            <Text style={styles.statLabel}>{t('profile.stats.orders')}</Text>
           </View>
           <View style={styles.statDivider} />
           <View style={styles.statItem}>
             <Text style={styles.statValue}>{user.favoriteRestaurants?.length ?? 0}</Text>
-            <Text style={styles.statLabel}>Favoris</Text>
+            <Text style={styles.statLabel}>{t('profile.stats.favorites')}</Text>
           </View>
           <View style={styles.statDivider} />
           <View style={styles.statItem}>
             <Text style={styles.statValue}>{user.addresses?.length ?? 0}</Text>
-            <Text style={styles.statLabel}>Adresses</Text>
+            <Text style={styles.statLabel}>{t('profile.stats.addresses')}</Text>
           </View>
         </View>
 
         <View style={styles.menu}>
           <TouchableOpacity style={styles.menuItem}>
             <MapPin size={20} color="#666" />
-            <Text style={styles.menuText}>Mes adresses</Text>
+            <Text style={styles.menuText}>{t('profile.addresses')}</Text>
             <View style={styles.menuRight}>
               <View style={styles.badge}>
                 <Text style={styles.badgeText}>{user.addresses?.length ?? 0}</Text>
@@ -150,7 +152,7 @@ export default function ProfileScreen() {
 
           <TouchableOpacity style={styles.menuItem}>
             <Heart size={20} color="#666" />
-            <Text style={styles.menuText}>Mes favoris</Text>
+            <Text style={styles.menuText}>{t('profile.favorites')}</Text>
             <View style={styles.menuRight}>
               <View style={styles.badge}>
                 <Text style={styles.badgeText}>{user.favoriteRestaurants?.length ?? 0}</Text>
@@ -161,24 +163,24 @@ export default function ProfileScreen() {
 
           <TouchableOpacity style={styles.menuItem} onPress={() => router.push('/(tabs)/orders')}>
             <ShoppingBag size={20} color="#666" />
-            <Text style={styles.menuText}>Historique</Text>
+            <Text style={styles.menuText}>{t('profile.history')}</Text>
             <ChevronRight size={18} color="#ccc" />
           </TouchableOpacity>
 
           <TouchableOpacity style={styles.menuItem} onPress={() => Alert.alert('Support', 'Pour toute assistance, veuillez contacter notre support client')}>
             <Phone size={20} color="#666" />
-            <Text style={styles.menuText}>Support</Text>
+            <Text style={styles.menuText}>{t('profile.support')}</Text>
             <ChevronRight size={18} color="#ccc" />
           </TouchableOpacity>
 
           <TouchableOpacity style={styles.menuItem}>
             <Share2 size={20} color="#666" />
-            <Text style={styles.menuText}>Partager l&apos;app</Text>
+            <Text style={styles.menuText}>{t('profile.share')}</Text>
             <ChevronRight size={18} color="#ccc" />
           </TouchableOpacity>
 
           <View style={styles.menuItem}>
-            <Text style={[styles.menuText, { marginLeft: 0, color: theme.text }]}>Mode sombre</Text>
+            <Text style={[styles.menuText, { marginLeft: 0, color: theme.text }]}>{t('profile.darkMode')}</Text>
             <Switch
               value={isDark}
               onValueChange={toggleTheme}
@@ -187,9 +189,20 @@ export default function ProfileScreen() {
             />
           </View>
 
+          <View style={styles.menuItem}>
+            <Text style={[styles.menuText, { marginLeft: 0, color: theme.text }]}>{t('profile.language')}</Text>
+            <TouchableOpacity
+              style={styles.langToggle}
+              onPress={toggleLocale}>
+              <Text style={[styles.langOption, locale === 'fr' && styles.langOptionActive]}>FR</Text>
+              <Text style={styles.langSep}>|</Text>
+              <Text style={[styles.langOption, locale === 'en' && styles.langOptionActive]}>EN</Text>
+            </TouchableOpacity>
+          </View>
+
           <TouchableOpacity style={[styles.menuItem, styles.logoutItem]} onPress={handleLogout}>
             <LogOut size={20} color="#FF6B35" />
-            <Text style={[styles.menuText, styles.logoutText]}>Déconnexion</Text>
+            <Text style={[styles.menuText, styles.logoutText]}>{t('profile.logout')}</Text>
           </TouchableOpacity>
         </View>
       </ScrollView>
@@ -333,5 +346,22 @@ const styles = StyleSheet.create({
   logoutText: {
     color: '#FF6B35',
     fontWeight: '600',
+  },
+  langToggle: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  langOption: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: '#ccc',
+  },
+  langOptionActive: {
+    color: '#FF6B35',
+  },
+  langSep: {
+    fontSize: 13,
+    color: '#ccc',
   },
 });

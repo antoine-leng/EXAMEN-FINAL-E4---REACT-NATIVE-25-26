@@ -12,6 +12,7 @@ import 'react-native-reanimated';
 
 import { AuthProvider, useAuth } from '@/contexts/auth-context';
 import { ThemeProvider as AppThemeProvider } from '@/contexts/theme-context';
+import { I18nProvider } from '@/contexts/i18n-context';
 import { ToastProvider } from '@/components/toast-provider';
 import { useOffline } from '@/hooks/use-offline';
 import { useColorScheme } from '@/hooks/use-color-scheme';
@@ -114,11 +115,13 @@ export default function RootLayout() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
         <AppThemeProvider>
-          <ToastProvider>
-            <AuthProvider>
-              <RootLayoutContent />
-            </AuthProvider>
-          </ToastProvider>
+          <I18nProvider>
+            <ToastProvider>
+              <AuthProvider>
+                <RootLayoutContent />
+              </AuthProvider>
+            </ToastProvider>
+          </I18nProvider>
         </AppThemeProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>

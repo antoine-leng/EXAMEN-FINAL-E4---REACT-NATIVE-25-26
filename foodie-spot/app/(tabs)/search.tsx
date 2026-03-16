@@ -4,6 +4,7 @@ import { useRouter } from "expo-router";
 import { RestaurantCard } from "@/components/restaurant-card";
 import { restaurantAPI } from "@/services/api";
 import { useTheme } from "@/contexts/theme-context";
+import { useI18n } from "@/contexts/i18n-context";
 import { Restaurant, SearchFilters } from "@/types";
 import { Filter, Search } from "lucide-react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -13,6 +14,7 @@ const DEBOUNCE_MS = 400;
 export default function SearchScreen() {
     const router = useRouter();
     const { theme } = useTheme();
+    const { t } = useI18n();
     const [query, setQuery] = useState('');
     const [restaurants, setRestaurants] = useState<Restaurant[]>([]);
     const [categories, setCategories] = useState<string[]>([]);
@@ -73,7 +75,7 @@ export default function SearchScreen() {
                     <Search size={24} color={theme.subtext} />
                     <TextInput
                         style={[styles.searchInput, { color: theme.text }]}
-                        placeholder="Rechercher un restaurant"
+                        placeholder={t('search.placeholder')}
                         placeholderTextColor={theme.muted}
                         value={query}
                         onChangeText={setQuery}
@@ -116,7 +118,7 @@ export default function SearchScreen() {
                         keyExtractor={(item) => item.id}
                         ListHeaderComponent={
                             <Text style={styles.resultsText}>
-                                {restaurants.length} {restaurants.length > 1 ? 'restaurants' : 'restaurant'} trouvé{restaurants.length > 1 ? 's' : ''}
+                                {restaurants.length} {restaurants.length > 1 ? t('search.results_other') : t('search.results_one')}
                             </Text>
                         }
                         renderItem={({ item }) => (
