@@ -2,8 +2,8 @@ import React, { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, FlatList, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
 import { useRouter } from "expo-router";
 import { RestaurantCard } from "@/components/restaurant-card";
-import { Colors } from "@/constants/theme";
 import { restaurantAPI } from "@/services/api";
+import { useTheme } from "@/contexts/theme-context";
 import { Restaurant, SearchFilters } from "@/types";
 import { Filter, Search } from "lucide-react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -12,6 +12,7 @@ const DEBOUNCE_MS = 400;
 
 export default function SearchScreen() {
     const router = useRouter();
+    const { theme } = useTheme();
     const [query, setQuery] = useState('');
     const [restaurants, setRestaurants] = useState<Restaurant[]>([]);
     const [categories, setCategories] = useState<string[]>([]);
@@ -66,19 +67,20 @@ export default function SearchScreen() {
     };
 
     return (
-        <SafeAreaView style={styles.container} edges={['top']}>
-            <View style={styles.header}>
-                <View style={styles.searchContainer}>
-                    <Search size={24} color={Colors.light.text} />
+        <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]} edges={['top']}>
+            <View style={[styles.header, { borderBottomColor: theme.border }]}>
+                <View style={[styles.searchContainer, { backgroundColor: theme.input }]}>
+                    <Search size={24} color={theme.subtext} />
                     <TextInput
-                        style={styles.searchInput}
+                        style={[styles.searchInput, { color: theme.text }]}
                         placeholder="Rechercher un restaurant"
+                        placeholderTextColor={theme.muted}
                         value={query}
                         onChangeText={setQuery}
                     />
                 </View>
                 <TouchableOpacity style={styles.filterButton} onPress={() => setShowFilters(!showFilters)}>
-                    <Filter size={24} color={filters.cuisine ? '#FF6B35' : Colors.light.text} />
+                    <Filter size={24} color={filters.cuisine ? '#FF6B35' : theme.subtext} />
                 </TouchableOpacity>
             </View>
 

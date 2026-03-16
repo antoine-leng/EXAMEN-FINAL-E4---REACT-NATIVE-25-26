@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert, Image, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert, Image, ActivityIndicator, Switch } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useTheme } from '@/contexts/theme-context';
 import { router } from 'expo-router';
 import { MapPin, Heart, ShoppingBag, Phone, Share2, Camera, ChevronRight, LogOut } from 'lucide-react-native';
 import * as ImagePicker from 'expo-image-picker';
@@ -14,6 +15,7 @@ import { useAuth } from '@/contexts/auth-context';
 export default function ProfileScreen() {
 
   const toast = useToast();
+  const { theme, isDark, toggleTheme } = useTheme();
   const [user, setUser] = useState<User | null>(null);
   const [orderCount, setOrderCount] = useState<number>(0);
   const [loading, setLoading] = useState(true);
@@ -80,7 +82,7 @@ export default function ProfileScreen() {
 
   if (loading) {
     return (
-      <SafeAreaView style={styles.container} edges={['top']}>
+      <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]} edges={['top']}>
         <ActivityIndicator size="large" color="#FF6B35" style={styles.loader} />
       </SafeAreaView>
     );
@@ -88,14 +90,14 @@ export default function ProfileScreen() {
 
   if (!user) {
     return (
-      <SafeAreaView style={styles.container} edges={['top']}>
-        <Text style={styles.errorText}>Impossible de charger le profil.</Text>
+      <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]} edges={['top']}>
+        <Text style={[styles.errorText, { color: theme.muted }]}>Impossible de charger le profil.</Text>
       </SafeAreaView>
     );
   }
 
   return (
-    <SafeAreaView style={styles.container} edges={['top']}>
+    <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]} edges={['top']}>
       <ScrollView>
         <View style={styles.header}>
           <View style={styles.profileContainer}>
@@ -111,9 +113,9 @@ export default function ProfileScreen() {
                 <Camera size={14} color="#fff" />
               </TouchableOpacity>
             </View>
-            <Text style={styles.name}>{user.name}</Text>
-            <Text style={styles.email}>{user.email}</Text>
-            <Text style={styles.phone}>{user.phone}</Text>
+            <Text style={[styles.name, { color: theme.text }]}>{user.name}</Text>
+            <Text style={[styles.email, { color: theme.subtext }]}>{user.email}</Text>
+            <Text style={[styles.phone, { color: theme.muted }]}>{user.phone}</Text>
           </View>
         </View>
 
@@ -174,6 +176,16 @@ export default function ProfileScreen() {
             <Text style={styles.menuText}>Partager l&apos;app</Text>
             <ChevronRight size={18} color="#ccc" />
           </TouchableOpacity>
+
+          <View style={styles.menuItem}>
+            <Text style={[styles.menuText, { marginLeft: 0, color: theme.text }]}>Mode sombre</Text>
+            <Switch
+              value={isDark}
+              onValueChange={toggleTheme}
+              trackColor={{ false: '#e0e0e0', true: '#FF6B35' }}
+              thumbColor="#fff"
+            />
+          </View>
 
           <TouchableOpacity style={[styles.menuItem, styles.logoutItem]} onPress={handleLogout}>
             <LogOut size={20} color="#FF6B35" />

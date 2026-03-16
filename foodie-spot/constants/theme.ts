@@ -27,6 +27,31 @@ export const Colors = {
   },
 };
 
+export const AppColors = {
+  light: {
+    background: '#fff',
+    card: '#f9f9f9',
+    cardAlt: '#fafafa',
+    border: '#f0f0f0',
+    text: '#111',
+    subtext: '#666',
+    muted: '#999',
+    input: '#f5f5f5',
+  },
+  dark: {
+    background: '#0F0F0F',
+    card: '#1C1C1E',
+    cardAlt: '#1C1C1E',
+    border: '#2C2C2E',
+    text: '#ECEDEE',
+    subtext: '#A0A0A0',
+    muted: '#636366',
+    input: '#2C2C2E',
+  },
+};
+
+export type AppTheme = typeof AppColors.light;
+
 export const Fonts = Platform.select({
   ios: {
     /** iOS `UIFontDescriptorSystemDesignDefault` */
