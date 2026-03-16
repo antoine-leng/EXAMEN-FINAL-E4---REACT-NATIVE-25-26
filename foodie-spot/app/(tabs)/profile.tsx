@@ -5,11 +5,10 @@ import { router } from 'expo-router';
 import { MapPin, Heart, ShoppingBag, Phone, Share2, Camera, ChevronRight, LogOut } from 'lucide-react-native';
 import * as ImagePicker from 'expo-image-picker';
 
-import { userAPI, uploadAPI } from '../../services/api';
-import type { User } from '../../types';
-import log from '../../services/logger';
-import auth from '@/services/auth';
-import  { useToast, ToastProvider } from '@/components/toast-provider';
+import { userAPI, uploadAPI } from '@/services/api';
+import type { User } from '@/types';
+import log from '@/services/logger';
+import { useToast } from '@/components/toast-provider';
 import { useAuth } from '@/contexts/auth-context';
 
 export default function ProfileScreen() {
