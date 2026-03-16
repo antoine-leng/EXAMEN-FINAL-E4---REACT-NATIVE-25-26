@@ -20,6 +20,7 @@ export default function ProfileScreen() {
   const { t, locale, toggleLocale } = useI18n();
   const [user, setUser] = useState<User | null>(null);
   const [orderCount, setOrderCount] = useState<number>(0);
+  const [favoriteCount, setFavoriteCount] = useState<number>(0);
   const [loading, setLoading] = useState(true);
   const { logout } = useAuth();
 
@@ -30,13 +31,15 @@ export default function ProfileScreen() {
   const loadProfile = async () => {
     setLoading(true);
     try {
-      const [userData, orders] = await Promise.all([
+      const [userData, orders, favorites] = await Promise.all([
         userAPI.getCurrentUser(),
         orderAPI.getOrders(),
+        userAPI.getFavorites(),
       ]);
       log.info('Loaded user data:', userData);
       setUser(userData ? { ...userData, favoriteRestaurants: userData.favoriteRestaurants || [] } : null);
       setOrderCount(orders?.length ?? 0);
+      setFavoriteCount(favorites?.length ?? 0);
     } catch (error) {
       log.error('Failed to load profile:', error);
     } finally {
@@ -128,7 +131,7 @@ export default function ProfileScreen() {
           </View>
           <View style={styles.statDivider} />
           <View style={styles.statItem}>
-            <Text style={styles.statValue}>{user.favoriteRestaurants?.length ?? 0}</Text>
+            <Text style={styles.statValue}>{favoriteCount}</Text>
             <Text style={styles.statLabel}>{t('profile.stats.favorites')}</Text>
           </View>
           <View style={styles.statDivider} />
@@ -139,7 +142,14 @@ export default function ProfileScreen() {
         </View>
 
         <View style={styles.menu}>
-          <TouchableOpacity style={styles.menuItem}>
+          <TouchableOpacity style={styles.menuItem} onPress={() => {
+            const addrs = user.addresses ?? [];
+            if (addrs.length === 0) {
+              Alert.alert('Mes adresses', 'Aucune adresse enregistrée.');
+            } else {
+              Alert.alert('Mes adresses', addrs.map((a: any) => `• ${a.label} : ${a.street}, ${a.city}`).join('\n'));
+            }
+          }}>
             <MapPin size={20} color="#666" />
             <Text style={styles.menuText}>{t('profile.addresses')}</Text>
             <View style={styles.menuRight}>
@@ -150,12 +160,19 @@ export default function ProfileScreen() {
             </View>
           </TouchableOpacity>
 
-          <TouchableOpacity style={styles.menuItem}>
+          <TouchableOpacity style={styles.menuItem} onPress={async () => {
+            const favs = await userAPI.getFavorites();
+            if (favs.length === 0) {
+              Alert.alert('Mes favoris', 'Aucun restaurant favori.');
+            } else {
+              Alert.alert('Mes favoris', favs.map((r: any) => `• ${r.name}`).join('\n'));
+            }
+          }}>
             <Heart size={20} color="#666" />
             <Text style={styles.menuText}>{t('profile.favorites')}</Text>
             <View style={styles.menuRight}>
               <View style={styles.badge}>
-                <Text style={styles.badgeText}>{user.favoriteRestaurants?.length ?? 0}</Text>
+                <Text style={styles.badgeText}>{favoriteCount}</Text>
               </View>
               <ChevronRight size={18} color="#ccc" />
             </View>

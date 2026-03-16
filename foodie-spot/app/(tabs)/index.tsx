@@ -1,15 +1,16 @@
-import { MapPin, Search } from 'lucide-react-native';
+import { MapPin, Search, ShoppingCart } from 'lucide-react-native';
 import { ActivityIndicator, Alert, RefreshControl, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
 import { CategoryList } from '@/components/category-list';
 import { RestaurantCard } from '@/components/restaurant-card';
 import { restaurantAPI } from '@/services/api';
 import { locationService } from '@/services/location';
+import { storage, STORAGE_KEYS } from '@/services/storage';
 import { useTheme } from '@/contexts/theme-context';
 import { useI18n } from '@/contexts/i18n-context';
-import { Restaurant } from '@/types';
-import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { CartItem, Restaurant } from '@/types';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 export default function HomeScreen() {
@@ -19,6 +20,14 @@ export default function HomeScreen() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [location, setLocation] = useState<string>('Locating...');
+  const [cartCount, setCartCount] = useState(0);
+
+  useFocusEffect(useCallback(() => {
+    storage.getItem<CartItem[]>(STORAGE_KEYS.CART).then((cart) => {
+      const count = (cart ?? []).reduce((sum, item) => sum + item.quantity, 0);
+      setCartCount(count);
+    });
+  }, []));
 
   useEffect(() => {
     loadData();
@@ -69,6 +78,14 @@ export default function HomeScreen() {
             <Text style={styles.locationLabel}>{t('home.deliveryTo')} </Text>
             <Text style={styles.locationText} numberOfLines={1}>{location}</Text>
           </View>
+          <TouchableOpacity style={styles.cartButton} onPress={() => router.push('/cart')}>
+            <ShoppingCart size={22} color="#fff" />
+            {cartCount > 0 && (
+              <View style={styles.cartBadge}>
+                <Text style={styles.cartBadgeText}>{cartCount}</Text>
+              </View>
+            )}
+          </TouchableOpacity>
         </View>
 
         <TouchableOpacity style={[styles.searchBar, { backgroundColor: theme.card }]} onPress={() => router.push('/(tabs)/search')}>
@@ -124,6 +141,26 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '600',
     color: '#fff',
+  },
+  cartButton: {
+    position: 'relative',
+    padding: 4,
+  },
+  cartBadge: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    backgroundColor: '#fff',
+    borderRadius: 8,
+    minWidth: 16,
+    height: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  cartBadgeText: {
+    fontSize: 10,
+    fontWeight: '700',
+    color: '#FF6B35',
   },
   searchBar: {
     flexDirection: 'row',

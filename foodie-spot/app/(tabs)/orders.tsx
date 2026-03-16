@@ -58,7 +58,9 @@ export default function OrdersScreen() {
                             key={order.id}
                             order={order}
                             onPress={() => {
-                                if ((order.status === 'on-the-way' || order.status === 'preparing') && order.id) {
+                                if (order.status === 'delivered') {
+                                    router.push(`/review/${order.id}`);
+                                } else if (order.status !== 'cancelled') {
                                     router.push(`/tracking/${order.id}`);
                                 }
                             }}

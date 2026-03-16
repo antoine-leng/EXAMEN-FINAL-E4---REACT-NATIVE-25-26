@@ -3,11 +3,33 @@ import NetInfo from '@react-native-community/netinfo';
 import axios from 'axios';
 
 import { storage, STORAGE_KEYS } from '@/services/storage';
-import { auth } from './auth'; // used to fetch token from SecureStore
+import * as SecureStore from 'expo-secure-store';
 import { Dish, Order, Restaurant, SearchFilters, User } from '@/types';
 import log from './logger';
 import config from '@/constants/config';
 
+
+// Normalize an order from the backend to match frontend types
+function normalizeOrder(o: any): Order {
+    const STATUS_MAP: Record<string, Order['status']> = {
+        ready: 'preparing',
+        picked_up: 'on-the-way',
+        delivering: 'on-the-way',
+    };
+    return {
+        ...o,
+        status: STATUS_MAP[o.status] ?? o.status,
+        estimatedDeliveryTime: o.estimatedDeliveryTime ?? o.estimatedDelivery,
+        driverInfo: o.driverInfo ?? o.driver ?? undefined,
+        deliveryAddress: typeof o.deliveryAddress === 'object'
+            ? `${o.deliveryAddress.street}, ${o.deliveryAddress.city}`
+            : o.deliveryAddress,
+        items: (o.items ?? []).map((item: any) => ({
+            ...item,
+            dish: item.dish ?? item.menuItem ?? { id: item.menuItemId, name: '—', price: 0 },
+        })),
+    };
+}
 
 const api = axios.create({
     baseURL: config.API_URL,
@@ -22,9 +44,9 @@ api.interceptors.request.use(
         // try getting the access token from SecureStore via auth service
         let token: string | null = null;
         try {
-            token = await auth.getAccessToken();
+            token = await SecureStore.getItemAsync(STORAGE_KEYS.ACCESS_TOKEN);
         } catch (e) {
-            // in case auth helper fails, fallback to AsyncStorage (older key)
+            // in case SecureStore fails, fallback to AsyncStorage (older key)
             token = await storage.getItem<string>(STORAGE_KEYS.AUTH_TOKEN);
         }
         if (token) {
@@ -39,12 +61,33 @@ api.interceptors.request.use(
 api.interceptors.response.use(
     response => response,
     async error => {
-        if (error.response && error.response.status === 401) {
-            // clear both storage locations on unauthorized
+        const originalRequest = error.config;
+        const status = error.response?.status;
+
+        // On 401 or 403, attempt token refresh once
+        if ((status === 401 || status === 403) && !originalRequest._retry) {
+            originalRequest._retry = true;
+            try {
+                const refreshToken = await SecureStore.getItemAsync(STORAGE_KEYS.REFRESH_TOKEN);
+                if (refreshToken) {
+                    const refreshResponse = await axios.post(
+                        `${config.API_URL}/auth/refresh`,
+                        { refreshToken }
+                    );
+                    const newToken = refreshResponse.data?.data?.accessToken ?? refreshResponse.data?.accessToken;
+                    if (newToken) {
+                        await SecureStore.setItemAsync(STORAGE_KEYS.ACCESS_TOKEN, newToken);
+                        originalRequest.headers.Authorization = `Bearer ${newToken}`;
+                        return api(originalRequest);
+                    }
+                }
+            } catch {} // refresh failed — fall through to clear
+            // Clear tokens if refresh didn't work
             await storage.removeItem(STORAGE_KEYS.AUTH_TOKEN);
             try {
-                await auth.clearTokens();
-            } catch {} // ignore
+                await SecureStore.deleteItemAsync(STORAGE_KEYS.ACCESS_TOKEN);
+                await SecureStore.deleteItemAsync(STORAGE_KEYS.REFRESH_TOKEN);
+            } catch {}
         }
         return Promise.reject(error);
     }
@@ -119,7 +162,15 @@ export const restaurantAPI = {
         try {
             const response = await api.get('/restaurants', { params: filters});
             // API returns { success, data: [...], pagination: {...} }
-            const restaurants = response.data?.data || [];
+            // Normalize: map top-level lat/lng to coordinates object, cuisine array to string
+            const raw = response.data?.data || [];
+            const restaurants = raw.map((r: any) => ({
+                ...r,
+                coordinates: r.coordinates ?? (r.latitude && r.longitude
+                    ? { latitude: r.latitude, longitude: r.longitude }
+                    : undefined),
+                cuisine: Array.isArray(r.cuisine) ? r.cuisine[0] : r.cuisine,
+            }));
             await cache.set('restaurants', restaurants);
             return restaurants;
         } catch (error) {
@@ -131,7 +182,14 @@ export const restaurantAPI = {
     async searchRestaurants(query: string): Promise<Restaurant[]> {
         try {
             const response = await api.get('/restaurants/search', { params: { q: query } });
-            return response.data?.data || [];
+            const raw = response.data?.data || [];
+            return raw.map((r: any) => ({
+                ...r,
+                coordinates: r.coordinates ?? (r.latitude && r.longitude
+                    ? { latitude: r.latitude, longitude: r.longitude }
+                    : undefined),
+                cuisine: Array.isArray(r.cuisine) ? r.cuisine[0] : r.cuisine,
+            }));
         } catch (error) {
             log.error('Failed to search restaurants', error);
             return [];
@@ -147,7 +205,14 @@ export const restaurantAPI = {
 
         try {
             const response = await api.get(`/restaurants/${id}`);
-            const restaurant = response.data?.data || null;
+            const raw = response.data?.data || null;
+            const restaurant = raw ? {
+                ...raw,
+                coordinates: raw.coordinates ?? (raw.latitude && raw.longitude
+                    ? { latitude: raw.latitude, longitude: raw.longitude }
+                    : undefined),
+                cuisine: Array.isArray(raw.cuisine) ? raw.cuisine[0] : raw.cuisine,
+            } : null;
             if (restaurant) {
                 await cache.set(`restaurant_${id}`, restaurant);
             }
@@ -171,7 +236,7 @@ export const restaurantAPI = {
             const menuData = response.data?.data.length ? response.data?.data : [];
             const dishes = menuData.reduce((acc: Dish[], category: any) => {
                 if (category.items && Array.isArray(category.items)) {
-                    acc.push(...category.items);
+                    acc.push(...category.items.map((item: any) => ({ ...item, restaurantId })));
                 }
                 return acc;
             }, []);
@@ -202,9 +267,25 @@ export const userAPI = {
     },
 
     async getCurrentUser(): Promise<User | null> {
-        return await storage.getItem(STORAGE_KEYS.USER);
+        const userJson = await SecureStore.getItemAsync(STORAGE_KEYS.USER);
+        return userJson ? JSON.parse(userJson) as User : null;
     },
-    async toggleFavorite(_restaurantId: string) {
+    async getFavorites(): Promise<import('@/types').Restaurant[]> {
+        try {
+            const response = await api.get('/user/favorites');
+            return response.data?.data || [];
+        } catch {
+            return [];
+        }
+    },
+    async toggleFavorite(restaurantId: string) {
+        try {
+            const response = await api.post(`/user/favorites/${restaurantId}`);
+            return response.data;
+        } catch (error) {
+            log.error('Failed to toggle favorite', error);
+            throw error;
+        }
     },
     async updateProfile(updates: Partial<User>): Promise<User> {
         try {
@@ -238,7 +319,7 @@ export const orderAPI = {
 
         try {
             const response = await api.get('/orders');
-            const orders = response.data?.data || response.data || [];
+            const orders = (response.data?.data || response.data || []).map(normalizeOrder);
             await cache.set('orders', orders);
             return orders;
         } catch (error) {
@@ -257,7 +338,8 @@ export const orderAPI = {
 
         try {
             const response = await api.get(`/orders/${id}`);
-            const order = response.data?.data || response.data || null;
+            const raw = response.data?.data || response.data || null;
+            const order = raw ? normalizeOrder(raw) : null;
             if (order) {
                 await cache.set(`order_${id}`, order);
             }
@@ -269,7 +351,7 @@ export const orderAPI = {
     },
     async createOrder(payload: Omit<Order, 'id' | 'status' | 'createdAt' | 'estimatedDeliveryTime' | 'driverInfo'>): Promise<Order> {
         const response = await api.post('/orders', payload);
-        return response.data?.data || response.data;
+        return normalizeOrder(response.data?.data || response.data);
     },
     async syncOfflineOrders(): Promise<void> {
         const offline = await storage.getItem<Order[]>(STORAGE_KEYS.OFFLINE_ORDERS) ?? [];

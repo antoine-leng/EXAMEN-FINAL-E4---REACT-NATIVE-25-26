@@ -54,6 +54,7 @@ export default function DishScreen() {
                 updated = [...current, { dish, quantity }];
             }
             await storage.setItem(STORAGE_KEYS.CART, updated);
+            router.back();
             toast.success(`${dish.name} ajouté au panier !`);
         } catch {
             toast.error('Impossible d\'ajouter au panier.');

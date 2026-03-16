@@ -1,6 +1,6 @@
 // app/_layout.tsx
 
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator } from 'react-native';
 import { DarkTheme, DefaultTheme, ThemeProvider } from '@react-navigation/native';
 import { Stack, useRouter, useSegments } from 'expo-router';
@@ -29,35 +29,29 @@ function RootLayoutContent() {
   const { isAuthenticated, isLoading, refreshAuth } = useAuth();
   const segments = useSegments();
   const router = useRouter();
-  const [onboardingSeen, setOnboardingSeen] = useState<boolean | null>(null);
-
-  useEffect(() => {
-    storage.getItem<boolean>(STORAGE_KEYS.ONBOARDING_SEEN).then((seen) => {
-      setOnboardingSeen(!!seen);
-    });
-  }, []);
-
   // Navigation Guard
   useEffect(() => {
-    if (isLoading || onboardingSeen === null) return;
+    if (isLoading) return;
 
-    const firstSegment = segments[0];
+    storage.getItem<boolean>(STORAGE_KEYS.ONBOARDING_SEEN).then((seen) => {
+      const firstSegment = segments[0];
 
-    if (!onboardingSeen && firstSegment !== 'onboarding') {
-      router.replace('/onboarding');
-      return;
-    }
+      if (!seen && firstSegment !== 'onboarding') {
+        router.replace('/onboarding');
+        return;
+      }
 
-    const protectedRoutes = ['(tabs)', 'cart', 'checkout', 'restaurant', 'dish', 'tracking', 'review'];
-    const isProtectedRoute = protectedRoutes.some(route => firstSegment === route || firstSegment?.startsWith(route));
-    const isAuthRoute = firstSegment === '(auth)' || firstSegment === 'login' || firstSegment === 'register';
+      const protectedRoutes = ['(tabs)', 'cart', 'checkout', 'restaurant', 'dish', 'tracking', 'review'];
+      const isProtectedRoute = protectedRoutes.some(route => firstSegment === route || firstSegment?.startsWith(route));
+      const isAuthRoute = firstSegment === '(auth)' || firstSegment === 'login' || firstSegment === 'register';
 
-    if (!isAuthenticated && isProtectedRoute) {
-      router.replace('/login');
-    } else if (isAuthenticated && isAuthRoute) {
-      router.replace('/(tabs)');
-    }
-  }, [segments, isLoading, isAuthenticated, router, onboardingSeen]);
+      if (!isAuthenticated && isProtectedRoute) {
+        router.replace('/login');
+      } else if (isAuthenticated && isAuthRoute) {
+        router.replace('/(tabs)');
+      }
+    });
+  }, [segments, isLoading, isAuthenticated, router]);
 
   useEffect(() => {
     if (segments[0] === '(tabs)' && !isLoading && !isAuthenticated) {

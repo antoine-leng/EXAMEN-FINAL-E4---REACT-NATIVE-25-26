@@ -8,6 +8,7 @@ import { orderAPI, userAPI } from '@/services/api';
 import { storage, STORAGE_KEYS } from '@/services/storage';
 import { useToast } from '@/components/toast-provider';
 import { Address, CartItem } from '@/types';
+import log from '@/services/logger';
 
 const DELIVERY_FEE = 2.99;
 
@@ -78,17 +79,22 @@ export default function CheckoutScreen() {
         setPlacing(true);
         try {
             const restaurantId = items[0].dish.restaurantId;
+            const backendItems = items.map(item => ({
+                menuItemId: item.dish.id,
+                quantity: item.quantity,
+            }));
             const order = await orderAPI.createOrder({
                 restaurantId,
                 restaurantName: '',
-                items,
+                items: backendItems as any,
                 total,
                 deliveryFee: DELIVERY_FEE,
                 deliveryAddress: `${selectedAddress.street}, ${selectedAddress.city}`,
             });
             await storage.setItem(STORAGE_KEYS.CART, []);
             router.replace(`/tracking/${order.id}`);
-        } catch {
+        } catch (err: any) {
+            log.error('createOrder failed:', err?.response?.status, err?.response?.data, err?.message);
             toast.error('Impossible de passer la commande. Réessayez.');
         } finally {
             setPlacing(false);

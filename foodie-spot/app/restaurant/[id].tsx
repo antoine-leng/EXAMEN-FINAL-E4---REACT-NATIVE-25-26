@@ -13,17 +13,30 @@ export default function RestaurantScreen() {
     const [restaurant, setRestaurant] = useState<Restaurant | null>(null);
     const [menu, setMenu] = useState<Dish[]>([]);
     const [isFavorite, setIsFavorite] = useState(false);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState(false);
 
     useEffect(() => {
         loadRestaurant();
     }, [id]);
 
     const loadRestaurant = async () => {
-        const restaurantData = await restaurantAPI.getRestaurantById(id);
-        const menuData = await restaurantAPI.getMenu(id);
-        setRestaurant(restaurantData);
-        setMenu(menuData);
-        setIsFavorite(restaurantData?.isFavorite || false);
+        setLoading(true);
+        setError(false);
+        try {
+            const [restaurantData, menuData] = await Promise.all([
+                restaurantAPI.getRestaurantById(id),
+                restaurantAPI.getMenu(id),
+            ]);
+            if (!restaurantData) { setError(true); return; }
+            setRestaurant(restaurantData);
+            setMenu(menuData);
+            setIsFavorite(restaurantData.isFavorite || false);
+        } catch {
+            setError(true);
+        } finally {
+            setLoading(false);
+        }
     };
     const handleToggleFavorite = async () => {
         try {
@@ -56,10 +69,23 @@ export default function RestaurantScreen() {
         }
     };
 
-    if (!restaurant) {
+    if (loading) {
         return (
             <SafeAreaView style={styles.container} edges={['top']}>
                 <ActivityIndicator size="large" color="#FF6B35" style={styles.loader} />
+            </SafeAreaView>
+        );
+    }
+
+    if (error || !restaurant) {
+        return (
+            <SafeAreaView style={styles.container} edges={['top']}>
+                <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>
+                    <ArrowLeft size={24} color="#000" />
+                </TouchableOpacity>
+                <Text style={{ textAlign: 'center', marginTop: 80, color: '#666' }}>
+                    Impossible de charger le restaurant.
+                </Text>
             </SafeAreaView>
         );
     }
@@ -121,7 +147,7 @@ export default function RestaurantScreen() {
                 <View style={styles.menu}>
                     <Text style={styles.menuTitle}>Menu</Text>
                     {menu.map((dish) => (
-                        <DishCard key={dish.id} dish={dish} onPress={() => router.push(`/dish/${dish.id}?restaurantId=${dish.restaurantId}`)} />
+                        <DishCard key={dish.id} dish={dish} onPress={() => router.push(`/dish/${dish.id}?restaurantId=${id}`)} />
                         ))}  
                 </View>
 

@@ -20,7 +20,7 @@ const PORT = process.env.PORT || 4000;
 const NODE_ENV = process.env.NODE_ENV || "development";
 const JWT_SECRET = process.env.JWT_SECRET || "foodiespot-super-secret-jwt-key-change-in-production";
 const JWT_REFRESH_SECRET = process.env.JWT_REFRESH_SECRET || "foodiespot-super-secret-refresh-key-change-in-production";
-const ACCESS_TOKEN_EXPIRY = process.env.ACCESS_TOKEN_EXPIRY || "1h";
+const ACCESS_TOKEN_EXPIRY = process.env.ACCESS_TOKEN_EXPIRY || "7d";
 const REFRESH_TOKEN_EXPIRY = process.env.REFRESH_TOKEN_EXPIRY || "7d";
 
 const UPLOADS_DIR = process.env.UPLOADS_DIR 
@@ -186,7 +186,7 @@ app.post("/auth/register", (req, res) => {
     firstName,
     lastName,
     phone: phone || "",
-    avatar: "",
+    photo: "",
     addresses: [],
     notificationsEnabled: true,
     preferences: {
@@ -231,7 +231,7 @@ app.post("/auth/login", (req, res) => {
       firstName: email.split("@")[0],
       lastName: "Demo",
       phone: "",
-      avatar: "",
+      photo: "",
       addresses: [
         {
           id: uuidv4(),
@@ -348,7 +348,7 @@ app.post("/users/avatar", authenticateToken, upload.single("file"), (req, res) =
   }
 
   const avatarUrl = `${req.protocol}://${req.get("host")}/uploads/${req.file.filename}`;
-  users[userIndex].avatar = avatarUrl;
+  users[userIndex].photo = avatarUrl;
   saveJSON("users.json", users);
 
   res.json({ success: true, data: { url: avatarUrl } });
@@ -703,7 +703,7 @@ app.get("/search/popular", (req, res) => {
 app.get("/search/trending", (req, res) => {
   // Restaurants tendances
   const trending = restaurants
-    .sort((a, b) => b.reviewCount - a.reviewCount)
+    .sort((a, b) => b.reviewsCount - a.reviewsCount)
     .slice(0, 5)
     .map(r => ({
       id: r.id,
@@ -810,7 +810,7 @@ app.get("/restaurants", optionalAuth, (req, res) => {
       result.sort((a, b) => a.deliveryTime.min - b.deliveryTime.min);
       break;
     case "popularity":
-      result.sort((a, b) => b.reviewCount - a.reviewCount);
+      result.sort((a, b) => b.reviewsCount - a.reviewsCount);
       break;
     default:
       result.sort((a, b) => b.rating - a.rating);
@@ -1229,8 +1229,8 @@ app.post("/orders", authenticateToken, (req, res) => {
     paymentMethod: paymentMethod || "card",
     deliveryAddress,
     deliveryInstructions,
-    estimatedDelivery: new Date(Date.now() + (restaurant.deliveryTime.max * 60 * 1000)).toISOString(),
-    driver: null,
+    estimatedDeliveryTime: new Date(Date.now() + (restaurant.deliveryTime.max * 60 * 1000)).toISOString(),
+    driverInfo: null,
     timeline: [
       { status: "pending", timestamp: new Date().toISOString(), message: "Commande reçue" }
     ],
@@ -1317,7 +1317,7 @@ app.get("/orders/:id/track", authenticateToken, (req, res) => {
     const currentLat = restaurantLat + (deliveryLat - restaurantLat) * progress;
     const currentLng = restaurantLng + (deliveryLng - restaurantLng) * progress;
 
-    trackingData.driver = {
+    trackingData.driverInfo = {
       id: "driver-001",
       name: "Thomas D.",
       phone: "+33 6 12 34 56 78",
@@ -1417,7 +1417,7 @@ function simulateOrderProgress(orderId) {
 
         // Ajouter les infos du livreur quand il récupère la commande
         if (status === "picked_up") {
-          orders[orderIndex].driver = {
+          orders[orderIndex].driverInfo = {
             id: "driver-001",
             name: "Thomas D.",
             phone: "+33 6 12 34 56 78",
@@ -1473,7 +1473,7 @@ app.post("/reviews", authenticateToken, upload.array("images", 5), (req, res) =>
     id: uuidv4(),
     userId: req.user.userId,
     userName: user ? `${user.firstName} ${user.lastName}` : "Utilisateur",
-    userAvatar: user?.avatar,
+    userAvatar: user?.photo,
     restaurantId,
     orderId,
     rating: parseInt(rating),

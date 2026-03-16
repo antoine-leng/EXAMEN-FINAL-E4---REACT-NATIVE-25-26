@@ -16,7 +16,7 @@ export interface User {
   lastName?: string;
   name?: string;
   phone?: string;
-  avatar?: string;
+  photo?: string;
   addresses: Address[];
   favoriteRestaurants: string[];
   notificationsEnabled?: boolean;
