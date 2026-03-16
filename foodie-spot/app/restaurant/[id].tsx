@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Alert, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { ActivityIndicator, Alert, Linking, ScrollView, Share, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { Dish, Restaurant } from "@/types";
 import { router, useLocalSearchParams } from "expo-router";
 import { restaurantAPI, userAPI } from "@/services/api";
@@ -34,10 +34,32 @@ export default function RestaurantScreen() {
         }
     };
 
+    const handleDirections = () => {
+        if (!restaurant?.coordinates) return;
+        const { latitude, longitude } = restaurant.coordinates;
+        const url = `https://maps.google.com/?q=${latitude},${longitude}`;
+        Linking.openURL(url);
+    };
+
+    const handleCall = () => {
+        if (!restaurant?.phone) return;
+        Linking.openURL(`tel:${restaurant.phone}`);
+    };
+
+    const handleShare = async () => {
+        try {
+            await Share.share({
+                message: `Découvrez ${restaurant?.name} sur FoodieSpot !`,
+            });
+        } catch (error) {
+            Alert.alert('Erreur', 'Impossible de partager');
+        }
+    };
+
     if (!restaurant) {
         return (
             <SafeAreaView style={styles.container} edges={['top']}>
-                <Text>Loading...</Text>
+                <ActivityIndicator size="large" color="#FF6B35" style={styles.loader} />
             </SafeAreaView>
         );
     }
@@ -54,7 +76,7 @@ export default function RestaurantScreen() {
                         <TouchableOpacity style={styles.actionButton} onPress={handleToggleFavorite}>
                             <Heart size={24} color={isFavorite ? '#FF6B35' : '#000'} fill={isFavorite ? '#FF6B35' : 'transparent'} />
                         </TouchableOpacity>
-                        <TouchableOpacity style={styles.actionButton} onPress={handleToggleFavorite}>
+                        <TouchableOpacity style={styles.actionButton} onPress={handleShare}>
                             <Share2 size={18} color="#000" />
                         </TouchableOpacity>
                     </View>
@@ -85,11 +107,11 @@ export default function RestaurantScreen() {
                         </View>
                     </View>
                     <View style={styles.actions}>
-                         <TouchableOpacity style={styles.primaryButton}>
+                         <TouchableOpacity style={styles.primaryButton} onPress={handleDirections}>
                             <Navigation size={18} color="#fff" />
                             <Text style={styles.primaryButtonText}>Itinéraire</Text>
                         </TouchableOpacity>
-                        <TouchableOpacity style={styles.secondaryButton}>
+                        <TouchableOpacity style={styles.secondaryButton} onPress={handleCall}>
                             <Phone size={18} color="#666" />
                             <Text style={styles.secondaryButtonText}>Appeler</Text>
                         </TouchableOpacity>
@@ -218,5 +240,8 @@ const styles = StyleSheet.create({
         fontSize: 18,
         fontWeight: 'bold',
         marginBottom: 16,
-    }
+    },
+    loader: {
+        marginTop: 80,
+    },
 });
