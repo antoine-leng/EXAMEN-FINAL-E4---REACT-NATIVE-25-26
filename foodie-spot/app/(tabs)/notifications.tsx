@@ -39,7 +39,7 @@ export default function NotificationScreen() {
 
     useEffect(() => {
         refreshScheduled();
-    });
+    }, []);
 
     const handleInitialize = async () => {
         addTestResult('🔄 Initialisation des notifications ...');
