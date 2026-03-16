@@ -21,33 +21,37 @@ export default function HomeScreen() {
   const [location, setLocation] = useState<string>('Locating...');
 
   useEffect(() => {
-    // Fetch restaurants data
     loadData();
-    getCurrentLocation();
   }, []);
 
   const loadData = async () => {
     try {
-      const data = await restaurantAPI.getRestaurants();
-      setRestaurants(data);
-    } catch (error) {
-      // log.error("Failed to load restaurants", error);
-      Alert.alert("Error", "Failed to load restaurants");
-    }
-    finally {
+      const [data, coords] = await Promise.all([
+        restaurantAPI.getRestaurants(),
+        locationService.getCurrentLocation(),
+      ]);
+
+      if (coords) {
+        const address = await locationService.reverseGeoCode(coords);
+        if (address) setLocation(address);
+
+        const withDistance = data.map((r: Restaurant) => ({
+          ...r,
+          distance: r.coordinates
+            ? parseFloat(locationService.calculateDistance(coords, r.coordinates).toFixed(1))
+            : r.distance,
+        }));
+        withDistance.sort((a: Restaurant, b: Restaurant) => a.distance - b.distance);
+        setRestaurants(withDistance);
+      } else {
+        setRestaurants(data);
+        setLocation('Position indisponible');
+      }
+    } catch {
+      Alert.alert('Error', 'Failed to load restaurants');
+    } finally {
       setLoading(false);
     }
-  };
-
-  const getCurrentLocation = async () => {
-    const coords = await locationService.getCurrentLocation();
-    if (coords) {
-      const address = await locationService.reverseGeoCode(coords);
-      if (address) {
-        setLocation(address);
-      }
-    }
-
   };
 
   const onRefresh = async () => {

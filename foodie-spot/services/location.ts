@@ -35,6 +35,18 @@ export const locationService = {
         }
     },
 
+    calculateDistance(from: Coordinates, to: Coordinates): number {
+        const R = 6371; // Earth radius in km
+        const dLat = ((to.latitude - from.latitude) * Math.PI) / 180;
+        const dLon = ((to.longitude - from.longitude) * Math.PI) / 180;
+        const a =
+            Math.sin(dLat / 2) ** 2 +
+            Math.cos((from.latitude * Math.PI) / 180) *
+            Math.cos((to.latitude * Math.PI) / 180) *
+            Math.sin(dLon / 2) ** 2;
+        return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    },
+
     async reverseGeoCode(coordinates: Coordinates): Promise<string | null> {
         try {
             const addresses = await Location.reverseGeocodeAsync(coordinates);
