@@ -1,33 +1,68 @@
-import React, { useEffect, useState } from "react";
-import { ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
+import React, { useEffect, useRef, useState } from "react";
+import { ActivityIndicator, FlatList, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
 import { useRouter } from "expo-router";
 import { RestaurantCard } from "@/components/restaurant-card";
 import { Colors } from "@/constants/theme";
 import { restaurantAPI } from "@/services/api";
 import { Restaurant, SearchFilters } from "@/types";
 import { Filter, Search } from "lucide-react-native";
-
 import { SafeAreaView } from "react-native-safe-area-context";
+
+const DEBOUNCE_MS = 400;
 
 export default function SearchScreen() {
     const router = useRouter();
     const [query, setQuery] = useState('');
     const [restaurants, setRestaurants] = useState<Restaurant[]>([]);
+    const [categories, setCategories] = useState<string[]>([]);
     const [filters, setFilters] = useState<SearchFilters>({});
     const [showFilters, setShowFilters] = useState(false);
+    const [loading, setLoading] = useState(false);
+    const debounceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
     useEffect(() => {
-        loadRestaurants();
+        loadCategories();
+    }, []);
+
+    useEffect(() => {
+        if (debounceTimer.current) clearTimeout(debounceTimer.current);
+        debounceTimer.current = setTimeout(() => {
+            loadRestaurants();
+        }, DEBOUNCE_MS);
+        return () => {
+            if (debounceTimer.current) clearTimeout(debounceTimer.current);
+        };
     }, [query, filters]);
 
-    const loadRestaurants = async () => {
-        if (query) {
-            const data = await restaurantAPI.searchRestaurants(query);
-            setRestaurants(data);
-        } else {
-            const data = await restaurantAPI.getRestaurants(filters);
-            setRestaurants(data);
+    const loadCategories = async () => {
+        try {
+            const data = await restaurantAPI.getRestaurants({});
+            const unique = [...new Set(data.map((r: Restaurant) => r.cuisine).filter(Boolean))];
+            setCategories(unique);
+        } catch {
+            // keep empty — chips won't render
         }
+    };
+
+    const loadRestaurants = async () => {
+        setLoading(true);
+        try {
+            const data = query
+                ? await restaurantAPI.searchRestaurants(query)
+                : await restaurantAPI.getRestaurants(filters);
+            setRestaurants(data);
+        } catch {
+            setRestaurants([]);
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const toggleCuisine = (cuisine: string) => {
+        setFilters((prev) => ({
+            ...prev,
+            cuisine: prev.cuisine === cuisine ? undefined : cuisine,
+        }));
     };
 
     return (
@@ -43,34 +78,55 @@ export default function SearchScreen() {
                     />
                 </View>
                 <TouchableOpacity style={styles.filterButton} onPress={() => setShowFilters(!showFilters)}>
-                    <Filter size={24} color={Colors.light.text} />
+                    <Filter size={24} color={filters.cuisine ? '#FF6B35' : Colors.light.text} />
                 </TouchableOpacity>
             </View>
 
-            {
-                showFilters && (
-                    <View style={styles.filters}>
-                        <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-                            {['Burger', 'Pizza', 'Sushi', 'Healthy', 'Desserts'].map((cuisine) => (
-                                <TouchableOpacity key={cuisine} style={styles.filterChip}
-                                    onPress={() => setFilters({ ...filters, cuisine: filters.cuisine ? undefined : cuisine })}>
-                                    <Text style={[styles.filterChipText, filters.cuisine === cuisine && styles.filterChipTextActive]}>{cuisine}</Text>
+            {showFilters && categories.length > 0 && (
+                <View style={styles.filters}>
+                    <FlatList
+                        horizontal
+                        showsHorizontalScrollIndicator={false}
+                        data={categories}
+                        keyExtractor={(item) => item}
+                        renderItem={({ item }) => {
+                            const active = filters.cuisine === item;
+                            return (
+                                <TouchableOpacity
+                                    style={[styles.filterChip, active && styles.filterChipActive]}
+                                    onPress={() => toggleCuisine(item)}>
+                                    <Text style={[styles.filterChipText, active && styles.filterChipTextActive]}>
+                                        {item}
+                                    </Text>
                                 </TouchableOpacity>
-                            ))}
-                        </ScrollView>
-                    </View>
-                )
-            }
+                            );
+                        }}
+                    />
+                </View>
+            )}
 
-            <ScrollView style={styles.content}>
-                <Text style={styles.resultsText}>
-
-                    {restaurants.length} {restaurants.length > 1 ? 'restaurants' : 'restaurant'} trouvés
-                </Text>
-                {restaurants.map((restaurant) => (
-                    <RestaurantCard key={restaurant.id} restaurant={restaurant} onPress={() => router.push(`/restaurant/${restaurant.id}`)} />
-                ))}
-            </ScrollView>
+            <View style={styles.content}>
+                {loading ? (
+                    <ActivityIndicator size="large" color="#FF6B35" style={styles.loader} />
+                ) : (
+                    <FlatList
+                        data={restaurants}
+                        keyExtractor={(item) => item.id}
+                        ListHeaderComponent={
+                            <Text style={styles.resultsText}>
+                                {restaurants.length} {restaurants.length > 1 ? 'restaurants' : 'restaurant'} trouvé{restaurants.length > 1 ? 's' : ''}
+                            </Text>
+                        }
+                        renderItem={({ item }) => (
+                            <RestaurantCard
+                                restaurant={item}
+                                onPress={() => router.push(`/restaurant/${item.id}`)}
+                            />
+                        )}
+                        showsVerticalScrollIndicator={false}
+                    />
+                )}
+            </View>
         </SafeAreaView>
     );
 }
@@ -118,6 +174,9 @@ const styles = StyleSheet.create({
         backgroundColor: '#f5f5f5',
         marginRight: 8,
     },
+    filterChipActive: {
+        backgroundColor: '#FF6B35',
+    },
     filterChipText: {
         fontSize: 14,
         color: '#666',
@@ -129,6 +188,9 @@ const styles = StyleSheet.create({
     content: {
         flex: 1,
         padding: 16,
+    },
+    loader: {
+        marginTop: 40,
     },
     resultsText: {
         fontSize: 14,

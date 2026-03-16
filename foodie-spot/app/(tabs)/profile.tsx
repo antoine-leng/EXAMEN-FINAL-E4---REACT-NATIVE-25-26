@@ -171,7 +171,7 @@ export default function ProfileScreen() {
 
           <TouchableOpacity style={styles.menuItem}>
             <Share2 size={20} color="#666" />
-            <Text style={styles.menuText}>Partager l'app</Text>
+            <Text style={styles.menuText}>Partager l&apos;app</Text>
             <ChevronRight size={18} color="#ccc" />
           </TouchableOpacity>
 
