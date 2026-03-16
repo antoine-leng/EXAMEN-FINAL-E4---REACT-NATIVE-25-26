@@ -1,6 +1,6 @@
 // app/_layout.tsx
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator } from 'react-native';
 import { DarkTheme, DefaultTheme, ThemeProvider } from '@react-navigation/native';
 import { Stack, useRouter, useSegments } from 'expo-router';
@@ -13,6 +13,7 @@ import 'react-native-reanimated';
 import { AuthProvider, useAuth } from '@/contexts/auth-context';
 import { ThemeProvider as AppThemeProvider } from '@/contexts/theme-context';
 import { I18nProvider } from '@/contexts/i18n-context';
+import { storage, STORAGE_KEYS } from '@/services/storage';
 import { ToastProvider } from '@/components/toast-provider';
 import { useOffline } from '@/hooks/use-offline';
 import { useColorScheme } from '@/hooks/use-color-scheme';
@@ -28,26 +29,35 @@ function RootLayoutContent() {
   const { isAuthenticated, isLoading, refreshAuth } = useAuth();
   const segments = useSegments();
   const router = useRouter();
+  const [onboardingSeen, setOnboardingSeen] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    storage.getItem<boolean>(STORAGE_KEYS.ONBOARDING_SEEN).then((seen) => {
+      setOnboardingSeen(!!seen);
+    });
+  }, []);
 
   // Navigation Guard
   useEffect(() => {
-    if (isLoading) return;
+    if (isLoading || onboardingSeen === null) return;
 
     const firstSegment = segments[0];
+
+    if (!onboardingSeen && firstSegment !== 'onboarding') {
+      router.replace('/onboarding');
+      return;
+    }
+
     const protectedRoutes = ['(tabs)', 'cart', 'checkout', 'restaurant', 'dish', 'tracking', 'review'];
     const isProtectedRoute = protectedRoutes.some(route => firstSegment === route || firstSegment?.startsWith(route));
     const isAuthRoute = firstSegment === '(auth)' || firstSegment === 'login' || firstSegment === 'register';
 
-    console.log('🛡️ [NavigationGuard]', { segment: firstSegment, isAuthenticated, isProtectedRoute, isAuthRoute });
-
     if (!isAuthenticated && isProtectedRoute) {
-      console.log('🔒 Redirecting to login...');
       router.replace('/login');
     } else if (isAuthenticated && isAuthRoute) {
-      console.log('✅ Redirecting to home...');
       router.replace('/(tabs)');
     }
-  }, [segments, isLoading, isAuthenticated, router]);
+  }, [segments, isLoading, isAuthenticated, router, onboardingSeen]);
 
   useEffect(() => {
     if (segments[0] === '(tabs)' && !isLoading && !isAuthenticated) {
@@ -86,6 +96,7 @@ function RootLayoutContent() {
       )}
 
       <Stack screenOptions={{ headerShown: false }}>
+        <Stack.Screen name="onboarding" options={{ animation: 'fade', gestureEnabled: false }} />
         <Stack.Screen name="(auth)" options={{ animation: 'fade' }} />
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="restaurant/[id]" options={{ animation: 'slide_from_right' }} />
