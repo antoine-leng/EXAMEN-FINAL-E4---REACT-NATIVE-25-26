@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, Linking, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
 import { ArrowLeft, Check, Clock, MapPin, Phone, Star } from 'lucide-react-native';
@@ -181,7 +181,16 @@ export default function TrackingScreen() {
                             <Text style={styles.driverName}>{order.driverInfo.name}</Text>
                             <TouchableOpacity
                                 style={styles.callButton}
-                                onPress={() => {}}>
+                                onPress={() => {
+                                    const phone = order.driverInfo?.phone;
+                                    if (phone) {
+                                        Linking.openURL(`tel:${phone}`).catch(() =>
+                                            Alert.alert('Erreur', 'Impossible de lancer l\'appel')
+                                        );
+                                    } else {
+                                        Alert.alert('Indisponible', 'Numéro du livreur non disponible');
+                                    }
+                                }}>
                                 <Phone size={18} color="#fff" />
                             </TouchableOpacity>
                         </View>

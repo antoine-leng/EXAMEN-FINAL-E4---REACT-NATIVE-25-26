@@ -16,9 +16,10 @@ export default function LoginScreen() {
   const [localError, setLocalError] = useState('');
 
   const handleLogin = async () => {
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!email.trim()) { setLocalError('Veuillez entrer votre email'); return; }
-    if (!email.includes('@')) { setLocalError('Email invalide'); return; }
-    if (!password) { setLocalError('Veuillez entrer votre mot de passe'); return; }
+    if (!emailRegex.test(email.trim())) { setLocalError('Adresse email invalide'); return; }
+    if (!password || password.length < 6) { setLocalError('Mot de passe trop court (min 6 caractères)'); return; }
 
     setLocalError('');
     try {

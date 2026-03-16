@@ -8,7 +8,7 @@ import { MapPin, Heart, ShoppingBag, Phone, Share2, Camera, ChevronRight, LogOut
 import * as ImagePicker from 'expo-image-picker';
 
 import { userAPI, uploadAPI, orderAPI } from '@/services/api';
-import type { User } from '@/types';
+import type { User, Address, Restaurant } from '@/types';
 import log from '@/services/logger';
 import { useToast } from '@/components/toast-provider';
 import { useAuth } from '@/contexts/auth-context';
@@ -147,7 +147,7 @@ export default function ProfileScreen() {
             if (addrs.length === 0) {
               Alert.alert('Mes adresses', 'Aucune adresse enregistrée.');
             } else {
-              Alert.alert('Mes adresses', addrs.map((a: any) => `• ${a.label} : ${a.street}, ${a.city}`).join('\n'));
+              Alert.alert('Mes adresses', addrs.map((a: Address) => `• ${a.label} : ${a.street}, ${a.city}`).join('\n'));
             }
           }}>
             <MapPin size={20} color="#666" />
@@ -165,7 +165,7 @@ export default function ProfileScreen() {
             if (favs.length === 0) {
               Alert.alert('Mes favoris', 'Aucun restaurant favori.');
             } else {
-              Alert.alert('Mes favoris', favs.map((r: any) => `• ${r.name}`).join('\n'));
+              Alert.alert('Mes favoris', favs.map((r: Restaurant) => `• ${r.name}`).join('\n'));
             }
           }}>
             <Heart size={20} color="#666" />

@@ -20,7 +20,7 @@ const PORT = process.env.PORT || 4000;
 const NODE_ENV = process.env.NODE_ENV || "development";
 const JWT_SECRET = process.env.JWT_SECRET || "foodiespot-super-secret-jwt-key-change-in-production";
 const JWT_REFRESH_SECRET = process.env.JWT_REFRESH_SECRET || "foodiespot-super-secret-refresh-key-change-in-production";
-const ACCESS_TOKEN_EXPIRY = process.env.ACCESS_TOKEN_EXPIRY || "7d";
+const ACCESS_TOKEN_EXPIRY = process.env.ACCESS_TOKEN_EXPIRY || "1h";
 const REFRESH_TOKEN_EXPIRY = process.env.REFRESH_TOKEN_EXPIRY || "7d";
 
 const UPLOADS_DIR = process.env.UPLOADS_DIR 
@@ -1307,8 +1307,17 @@ app.get("/orders/:id/track", authenticateToken, (req, res) => {
 
   // Simuler la position du livreur si en livraison
   if (order.status === "delivering" || order.status === "picked_up") {
-    // Simuler un mouvement entre le restaurant et l'adresse de livraison
-    const progress = Math.random(); // 0 à 1
+    // Calcul déterministe basé sur le temps écoulé depuis le pickup
+    const pickupEntry = order.timeline?.find(t => t.status === "picked_up" || t.status === "delivering");
+    const pickupTime = pickupEntry ? new Date(pickupEntry.timestamp).getTime() : Date.now();
+    const estimatedDelivery = order.estimatedDeliveryTime
+      ? new Date(order.estimatedDeliveryTime).getTime()
+      : pickupTime + 20 * 60 * 1000; // fallback 20 min
+
+    const elapsed = Date.now() - pickupTime;
+    const total = estimatedDelivery - pickupTime;
+    const progress = Math.min(Math.max(total > 0 ? elapsed / total : 0.5, 0), 0.95);
+
     const restaurantLat = restaurant?.latitude || 48.8566;
     const restaurantLng = restaurant?.longitude || 2.3522;
     const deliveryLat = order.deliveryAddress?.latitude || 48.8600;
@@ -1316,6 +1325,11 @@ app.get("/orders/:id/track", authenticateToken, (req, res) => {
 
     const currentLat = restaurantLat + (deliveryLat - restaurantLat) * progress;
     const currentLng = restaurantLng + (deliveryLng - restaurantLng) * progress;
+
+    // Heading calculé depuis la direction de déplacement
+    const dLng = deliveryLng - restaurantLng;
+    const dLat = deliveryLat - restaurantLat;
+    const heading = (Math.atan2(dLng, dLat) * 180) / Math.PI;
 
     trackingData.driverInfo = {
       id: "driver-001",
@@ -1330,8 +1344,8 @@ app.get("/orders/:id/track", authenticateToken, (req, res) => {
     trackingData.driverLocation = {
       latitude: currentLat,
       longitude: currentLng,
-      heading: Math.random() * 360,
-      speed: 15 + Math.random() * 10, // km/h
+      heading: (heading + 360) % 360,
+      speed: 18, // km/h constant
       updatedAt: new Date().toISOString()
     };
 

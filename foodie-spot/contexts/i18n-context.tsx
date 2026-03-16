@@ -38,7 +38,13 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
         storage.setItem(LOCALE_KEY, next);
     }, [locale]);
 
-    if (!ready) return null;
+    if (!ready) {
+        return (
+            <I18nContext.Provider value={{ locale, t, toggleLocale }}>
+                {children}
+            </I18nContext.Provider>
+        );
+    }
 
     return (
         <I18nContext.Provider value={{ locale, t, toggleLocale }}>

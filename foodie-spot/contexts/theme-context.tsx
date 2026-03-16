@@ -1,7 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { useColorScheme } from 'react-native';
 import { AppColors, AppTheme } from '@/constants/theme';
-import { storage, STORAGE_KEYS } from '@/services/storage';
+import { storage } from '@/services/storage';
 
 const THEME_KEY = 'app_theme_override'; // 'light' | 'dark' | null (= system)
 
@@ -38,7 +38,13 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
         storage.setItem(THEME_KEY, next);
     }, [isDark]);
 
-    if (!ready) return null;
+    if (!ready) {
+        return (
+            <ThemeContext.Provider value={{ theme, isDark, toggleTheme }}>
+                {children}
+            </ThemeContext.Provider>
+        );
+    }
 
     return (
         <ThemeContext.Provider value={{ theme, isDark, toggleTheme }}>
