@@ -204,7 +204,7 @@ export const userAPI = {
     async getCurrentUser(): Promise<User | null> {
         return await storage.getItem(STORAGE_KEYS.USER);
     },
-    async toggleFavorite(restaurantId: string) {
+    async toggleFavorite(_restaurantId: string) {
     },
     async updateProfile(updates: Partial<User>): Promise<User> {
         try {
@@ -266,6 +266,10 @@ export const orderAPI = {
             // log.error(`Failed to fetch order ${id}`, error);
             return (await cache.get<Order>(`order_${id}`)) || null;
         }
+    },
+    async createOrder(payload: Omit<Order, 'id' | 'status' | 'createdAt' | 'estimatedDeliveryTime' | 'driverInfo'>): Promise<Order> {
+        const response = await api.post('/orders', payload);
+        return response.data?.data || response.data;
     },
 }
 
