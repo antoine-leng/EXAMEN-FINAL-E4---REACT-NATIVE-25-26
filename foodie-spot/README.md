@@ -1,50 +1,109 @@
-# Welcome to your Expo app 👋
+# FoodieSpot
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Application mobile de livraison de repas développée avec React Native / Expo (projet ESTIAM E4).
 
-## Get started
+---
 
-1. Install dependencies
+## Stack technique
 
-   ```bash
-   npm install
-   ```
+| Couche | Technologie |
+|---|---|
+| Framework | React Native + Expo SDK 52 |
+| Navigation | Expo Router v4 (file-based routing) |
+| Langage | TypeScript |
+| État global | React Context (Auth, Thème, i18n) |
+| Persistance | AsyncStorage via service `storage` |
+| HTTP | Axios avec intercepteurs JWT |
+| Icônes | lucide-react-native |
+| Images | expo-image |
 
-2. Start the app
+---
 
-   ```bash
-   npx expo start
-   ```
+## Fonctionnalités
 
-In the output, you'll find options to open the app in a
+- **Onboarding** — 3 slides affichés au premier lancement, passable, mémorisé
+- **Authentification** — login/register JWT avec refresh token et stockage sécurisé
+- **Accueil** — restaurants triés par distance GPS réelle (Haversine), pull-to-refresh, bannière promo
+- **Recherche** — recherche API debouncée (400 ms), filtres par cuisine, historique (max 10), suggestions client-side
+- **Détail restaurant** — skeleton loader, menu par catégorie, boutons appel/itinéraire/partage
+- **Détail plat** — fetch via param `restaurantId`, sélecteur de quantité, ajout panier AsyncStorage
+- **Panier** — CRUD complet (quantité ±, suppression, vider), total dynamique + frais de livraison
+- **Commande** — sélection d'adresse, codes promo (`WELCOME10`, `FOODIE5`), récapitulatif, appel `createOrder`
+- **Suivi commande** — timeline 5 étapes, polling toutes les 10 s, ETA, info livreur, CTA avis à la livraison
+- **Avis** — note par étoiles (1–5), commentaire, photo optionnelle
+- **Commandes** — historique avec pull-to-refresh, tap sur commande active → suivi
+- **Profil** — stats dynamiques depuis l'API, upload avatar, toggle dark mode, toggle langue
+- **Mode sombre** — `ThemeContext` avec bascule manuelle persistée dans AsyncStorage
+- **Multilingue** — FR/EN avec `I18nContext` et helper `t()`, locale persistée dans AsyncStorage
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+---
 
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+## Structure du projet
 
-## Get a fresh project
+```
+app/
+  (auth)/           login, register
+  (tabs)/           index, search, orders, profile, notifications
+  cart/             écran panier
+  checkout/         écran commande
+  dish/[id]         détail plat (modal)
+  restaurant/[id]   détail restaurant
+  tracking/[orderId]
+  review/[orderId]
+  onboarding.tsx
+  _layout.tsx       layout racine, garde de navigation, providers
 
-When you're ready, run:
-
-```bash
-npm run reset-project
+components/         composants UI partagés (RestaurantCard, OrderCard, CategoryList, Toast…)
+constants/          theme.ts (tokens AppColors), translations.ts, config.ts
+contexts/           AuthContext, ThemeContext, I18nContext
+hooks/              use-color-scheme, use-offline, use-notifications
+services/           api.ts, auth.ts, storage.ts, cache.ts, location.ts, logger.ts
+types/              index.ts — toutes les interfaces partagées
 ```
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+---
 
-## Learn more
+## Démarrage
 
-To learn more about developing your project with Expo, look at the following resources:
+```bash
+# Installer les dépendances
+cd foodie-spot
+npm install
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+# Lancer le serveur de développement
+npx expo start
+```
 
-## Join the community
+Ouvrir dans **Expo Go** (scan QR) ou un simulateur iOS/Android.
 
-Join our community of developers creating universal apps.
+### Configuration
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+Dans `constants/config.ts`, renseigner l'URL du backend :
+
+```ts
+export default {
+  API_URL: 'http://localhost:3000/api',
+};
+```
+
+---
+
+## Décisions techniques
+
+### File-based routing (Expo Router)
+Les routes correspondent directement aux fichiers — pas de configuration manuelle de navigateur. Les routes protégées sont gardées dans `_layout.tsx` via un `useEffect` qui vérifie `isAuthenticated` et `onboardingSeen`.
+
+### Context plutôt que Redux
+Trois contextes légers couvrent tous les besoins d'état global :
+- `AuthContext` — tokens, utilisateur, login/logout
+- `ThemeContext` — dark/light avec persistance AsyncStorage
+- `I18nContext` — locale avec persistance AsyncStorage
+
+### Stratégie AsyncStorage
+Un service `storage` encapsule AsyncStorage avec `getItem<T>` / `setItem` typés. Toutes les clés sont centralisées dans `STORAGE_KEYS` pour éviter les chaînes magiques.
+
+### Tri par distance
+Les restaurants sont triés par distance GPS réelle sur l'écran d'accueil grâce à la formule de Haversine dans `locationService.calculateDistance()`. Fallback sur le champ `distance` de l'API si la permission de localisation est refusée.
+
+### Polling du suivi commande
+`TrackingScreen` utilise `setInterval` (10 s) pour rafraîchir le statut de la commande. L'intervalle est effacé automatiquement quand la commande passe à `delivered` ou `cancelled`, et au démontage du composant.
