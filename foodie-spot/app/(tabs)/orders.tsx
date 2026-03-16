@@ -1,9 +1,10 @@
 import { OrderCard } from "@/components/order-card";
 import { orderAPI } from "@/services/api";
 import { Order } from "@/types";
+import { ShoppingBag } from "lucide-react-native";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
-import { RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function OrdersScreen() {
@@ -40,9 +41,11 @@ export default function OrdersScreen() {
             <ScrollView style={styles.content} showsVerticalScrollIndicator={false} refreshControl={
                 <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
             }>
-                {orders.length === 0 && !loading ? (
+                {loading ? (
+                    <ActivityIndicator size="large" color="#FF6B35" style={styles.loader} />
+                ) : orders.length === 0 ? (
                     <View style={styles.emptyState}>
-                        <Text style={styles.emptyIcon}>ICON</Text>
+                        <ShoppingBag size={64} color="#ccc" />
                         <Text style={styles.emptyText}>Aucune commande trouvée.</Text>
                     </View>
                 ) : (
@@ -87,12 +90,12 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         paddingVertical: 80,
     },
-    emptyIcon: {
-        fontSize: 64,
-        marginBottom: 16,
-    },
     emptyText: {
         fontSize: 16,
         color: '#999',
-    }
+        marginTop: 16,
+    },
+    loader: {
+        marginTop: 32,
+    },
 });

@@ -1,5 +1,5 @@
 import { MapPin, Search } from 'lucide-react-native';
-import { Alert, RefreshControl, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, RefreshControl, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
 import { CategoryList } from '@/components/category-list';
 import { RestaurantCard } from '@/components/restaurant-card';
@@ -84,8 +84,8 @@ export default function HomeScreen() {
               {restaurants.map((restaurant) => (
                 <RestaurantCard key={restaurant.id} restaurant={restaurant} onPress={() => router.push(`/restaurant/${restaurant.id}`)} />
               ))}
+              {loading && <ActivityIndicator size="large" color="#FF6B35" style={styles.loader} />}
               {!loading && restaurants.length === 0 && <Text style={styles.emptyText}>Aucun restaurant trouvé</Text>}
-              {/* {loading && <Text>Chargement des restaurants...</Text>} */}
           </View>
          
       </ScrollView>
@@ -173,6 +173,8 @@ const styles = StyleSheet.create({
   emptyText: {
     color: '#666',
     textAlign: 'center',
-  }
-
+  },
+  loader: {
+    marginTop: 32,
+  },
 });
