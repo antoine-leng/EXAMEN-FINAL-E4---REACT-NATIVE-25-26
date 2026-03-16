@@ -28,7 +28,7 @@ export const RestaurantCard: React.FC<Props> = ({ restaurant, onPress, compact }
                 <View style={styles.meta}>
                     <View style={styles.metaItem}>
                         <Star size={16} color="#FF6B35" />
-                        <Text style={styles.metaText}>{restaurant.rating} {restaurant.reviewCount} avis</Text>
+                        <Text style={styles.metaText}>{restaurant.rating} {restaurant.reviewsCount} avis</Text>
                     </View>
                     <View style={styles.metaItem}>
                         <Clock size={16} color="#FF6B35" />

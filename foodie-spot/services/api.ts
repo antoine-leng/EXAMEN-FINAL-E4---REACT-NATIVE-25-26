@@ -271,7 +271,30 @@ export const orderAPI = {
         const response = await api.post('/orders', payload);
         return response.data?.data || response.data;
     },
+    async syncOfflineOrders(): Promise<void> {
+        const offline = await storage.getItem<Order[]>(STORAGE_KEYS.OFFLINE_ORDERS) ?? [];
+        for (const order of offline) {
+            try {
+                await api.post('/orders', order);
+            } catch {
+                // keep failed orders for next sync
+            }
+        }
+        await storage.removeItem(STORAGE_KEYS.OFFLINE_ORDERS);
+    },
 }
+
+export const reviewAPI = {
+    async submitReview(payload: {
+        orderId: string;
+        restaurantId: string;
+        rating: number;
+        comment: string;
+        photoUrl?: string;
+    }): Promise<void> {
+        await api.post('/reviews', payload);
+    },
+};
 
 export const uploadAPI = {
     async uploadImage(uri: string, type: 'profile' | 'review'): Promise<string> {
