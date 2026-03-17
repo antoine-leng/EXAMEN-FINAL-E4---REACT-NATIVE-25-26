@@ -5,7 +5,7 @@ export const translations = {
     'home.searchPlaceholder': 'Rechercher un restaurant...',
     'home.promoLabel': 'Offre spéciale',
     'home.promoTitle': '-30% sur votre première commande',
-    'home.promoCode': 'Code: FOODIE30',
+    'home.promoCode': 'Code: BIENVENUE30',
     'home.nearby': 'À proximité',
     'home.noRestaurants': 'Aucun restaurant trouvé',
     // Search
@@ -52,7 +52,7 @@ export const translations = {
     'home.searchPlaceholder': 'Search for a restaurant...',
     'home.promoLabel': 'Special offer',
     'home.promoTitle': '-30% on your first order',
-    'home.promoCode': 'Code: FOODIE30',
+    'home.promoCode': 'Code: BIENVENUE30',
     'home.nearby': 'Nearby',
     'home.noRestaurants': 'No restaurants found',
     // Search

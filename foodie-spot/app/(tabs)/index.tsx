@@ -17,6 +17,8 @@ export default function HomeScreen() {
   const { theme } = useTheme();
   const { t } = useI18n();
   const [restaurants, setRestaurants] = useState<Restaurant[]>([]);
+  const [categories, setCategories] = useState<string[]>([]);
+  const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [location, setLocation] = useState<string>('Locating...');
@@ -39,6 +41,9 @@ export default function HomeScreen() {
         restaurantAPI.getRestaurants(),
         locationService.getCurrentLocation(),
       ]);
+
+      const unique = [...new Set(data.map((r: Restaurant) => r.cuisine).filter(Boolean))] as string[];
+      setCategories(unique);
 
       if (coords) {
         const address = await locationService.reverseGeoCode(coords);
@@ -101,13 +106,19 @@ export default function HomeScreen() {
           <Text style={styles.promoCode}>{t('home.promoCode')}</Text>
         </View>
 
-        <CategoryList />
+        <CategoryList
+          categories={categories}
+          selectedCategory={selectedCategory}
+          onSelect={setSelectedCategory}
+        />
 
         <View style={styles.section}>
           <Text style={[styles.sectionTitle, { color: theme.text }]}>{t('home.nearby')}</Text>
-          {restaurants.map((restaurant) => (
-            <RestaurantCard key={restaurant.id} restaurant={restaurant} onPress={() => router.push(`/restaurant/${restaurant.id}`)} />
-          ))}
+          {restaurants
+            .filter((r) => !selectedCategory || r.cuisine === selectedCategory)
+            .map((restaurant) => (
+              <RestaurantCard key={restaurant.id} restaurant={restaurant} onPress={() => router.push(`/restaurant/${restaurant.id}`)} />
+            ))}
           {loading && <ActivityIndicator size="large" color="#FF6B35" style={styles.loader} />}
           {!loading && restaurants.length === 0 && <Text style={[styles.emptyText, { color: theme.muted }]}>{t('home.noRestaurants')}</Text>}
         </View>

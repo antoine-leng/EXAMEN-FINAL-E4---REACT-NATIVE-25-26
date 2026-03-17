@@ -4,18 +4,17 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useFocusEffect } from 'expo-router';
 import { ArrowLeft, Check, MapPin, Tag } from 'lucide-react-native';
 
-import { orderAPI, userAPI } from '@/services/api';
+import { cartAPI, orderAPI, promoAPI, userAPI } from '@/services/api';
 import { storage, STORAGE_KEYS } from '@/services/storage';
 import { useToast } from '@/components/toast-provider';
 import { Address, CartItem } from '@/types';
 import log from '@/services/logger';
 
-const DELIVERY_FEE = 2.99;
-
-const PROMO_CODES: Record<string, { type: 'percent' | 'fixed'; value: number; label: string }> = {
-    WELCOME10: { type: 'percent', value: 10, label: '10% de réduction' },
-    FOODIE5:   { type: 'fixed',   value: 5,  label: '5 € de réduction' },
-};
+interface AppliedPromo {
+    label: string;
+    discountAmount: number;
+    freeDelivery: boolean;
+}
 
 export default function CheckoutScreen() {
     const toast = useToast();
@@ -23,10 +22,13 @@ export default function CheckoutScreen() {
     const [addresses, setAddresses] = useState<Address[]>([]);
     const [selectedAddress, setSelectedAddress] = useState<Address | null>(null);
     const [promoInput, setPromoInput] = useState('');
-    const [appliedPromo, setAppliedPromo] = useState<typeof PROMO_CODES[string] | null>(null);
+    const [appliedPromo, setAppliedPromo] = useState<AppliedPromo | null>(null);
     const [promoError, setPromoError] = useState('');
+    const [promoLoading, setPromoLoading] = useState(false);
     const [placing, setPlacing] = useState(false);
     const [loading, setLoading] = useState(true);
+    const [deliveryFee, setDeliveryFee] = useState(0);
+    const [serviceFee, setServiceFee] = useState(0);
 
     useFocusEffect(
         useCallback(() => {
@@ -40,32 +42,50 @@ export default function CheckoutScreen() {
             storage.getItem<CartItem[]>(STORAGE_KEYS.CART),
             userAPI.getCurrentUser(),
         ]);
-        setItems(cart ?? []);
+        const cartItems = cart ?? [];
+        setItems(cartItems);
         const addrs = user?.addresses ?? [];
         setAddresses(addrs);
         if (addrs.length > 0) setSelectedAddress(addrs[0]);
+
+        if (cartItems.length > 0) {
+            try {
+                const restaurantId = cartItems[0].dish.restaurantId;
+                const backendItems = cartItems.map(i => ({ menuItemId: i.dish.id, quantity: i.quantity }));
+                const fees = await cartAPI.validate(restaurantId, backendItems);
+                setDeliveryFee(fees.deliveryFee);
+                setServiceFee(fees.serviceFee);
+            } catch {
+                setDeliveryFee(2.99);
+                setServiceFee(0.99);
+            }
+        }
         setLoading(false);
     };
 
-    const applyPromo = () => {
+    const subtotal = items.reduce((sum, item) => sum + item.dish.price * item.quantity, 0);
+    const discount = appliedPromo?.discountAmount ?? 0;
+    const effectiveDeliveryFee = appliedPromo?.freeDelivery ? 0 : deliveryFee;
+    const total = Math.max(0, subtotal - discount) + effectiveDeliveryFee + serviceFee;
+
+    const applyPromo = async () => {
         const code = promoInput.trim().toUpperCase();
-        if (PROMO_CODES[code]) {
-            setAppliedPromo(PROMO_CODES[code]);
-            setPromoError('');
-            toast.success(`Code appliqué : ${PROMO_CODES[code].label}`);
-        } else {
+        if (!code) return;
+        setPromoLoading(true);
+        setPromoError('');
+        try {
+            const result = await promoAPI.validate(code, subtotal);
+            const discountAmount = result.discount === 'free_delivery' ? 0 : result.discount;
+            const freeDelivery = result.type === 'delivery';
+            setAppliedPromo({ label: result.description, discountAmount, freeDelivery });
+            toast.success(`Code appliqué : ${result.description}`);
+        } catch (err: any) {
             setAppliedPromo(null);
-            setPromoError('Code invalide');
+            setPromoError(err?.response?.data?.message ?? 'Code invalide');
+        } finally {
+            setPromoLoading(false);
         }
     };
-
-    const subtotal = items.reduce((sum, item) => sum + item.dish.price * item.quantity, 0);
-    const discount = appliedPromo
-        ? appliedPromo.type === 'percent'
-            ? subtotal * (appliedPromo.value / 100)
-            : Math.min(appliedPromo.value, subtotal)
-        : 0;
-    const total = Math.max(0, subtotal - discount) + DELIVERY_FEE;
 
     const handlePlaceOrder = async () => {
         if (!selectedAddress) {
@@ -88,9 +108,10 @@ export default function CheckoutScreen() {
                 restaurantName: '',
                 items: backendItems as any,
                 total,
-                deliveryFee: DELIVERY_FEE,
+                deliveryFee: deliveryFee,
                 deliveryAddress: `${selectedAddress.street}, ${selectedAddress.city}`,
-            });
+                promoCode: appliedPromo ? promoInput.trim().toUpperCase() : undefined,
+            } as any);
             await storage.setItem(STORAGE_KEYS.CART, []);
             router.replace(`/tracking/${order.id}`);
         } catch (err: any) {
@@ -152,13 +173,14 @@ export default function CheckoutScreen() {
                 <View style={styles.promoRow}>
                     <TextInput
                         style={styles.promoInput}
-                        placeholder="Ex: WELCOME10"
+                        placeholder="Ex: BIENVENUE30"
                         value={promoInput}
-                        onChangeText={(t) => { setPromoInput(t); setPromoError(''); }}
+                        onChangeText={(t) => { setPromoInput(t); setPromoError(''); setAppliedPromo(null); }}
                         autoCapitalize="characters"
+                        editable={!promoLoading}
                     />
-                    <TouchableOpacity style={styles.promoButton} onPress={applyPromo}>
-                        <Text style={styles.promoButtonText}>Appliquer</Text>
+                    <TouchableOpacity style={[styles.promoButton, promoLoading && { opacity: 0.6 }]} onPress={applyPromo} disabled={promoLoading}>
+                        {promoLoading ? <ActivityIndicator size="small" color="#fff" /> : <Text style={styles.promoButtonText}>Appliquer</Text>}
                     </TouchableOpacity>
                 </View>
                 {promoError ? <Text style={styles.promoError}>{promoError}</Text> : null}
@@ -189,8 +211,14 @@ export default function CheckoutScreen() {
                 )}
                 <View style={styles.summaryRow}>
                     <Text style={styles.summaryLabel}>Livraison</Text>
-                    <Text style={styles.summaryValue}>{DELIVERY_FEE.toFixed(2)} €</Text>
+                    <Text style={styles.summaryValue}>{effectiveDeliveryFee.toFixed(2)} €</Text>
                 </View>
+                {serviceFee > 0 && (
+                    <View style={styles.summaryRow}>
+                        <Text style={styles.summaryLabel}>Frais de service</Text>
+                        <Text style={styles.summaryValue}>{serviceFee.toFixed(2)} €</Text>
+                    </View>
+                )}
                 <View style={[styles.summaryRow, styles.totalRow]}>
                     <Text style={styles.totalLabel}>Total</Text>
                     <Text style={styles.totalValue}>{total.toFixed(2)} €</Text>

@@ -1,25 +1,32 @@
-import { Coffee, IceCream2, Pizza, Sandwich, UtensilsCrossed } from 'lucide-react-native';
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
-const categories = [
-    { label: 'Burger', icon: <Sandwich size={18} color="#FF6B35" /> },
-    { label: 'Pizza', icon: <Pizza size={18} color="#FF6B35" /> },
-    { label: 'Sushi', icon: <UtensilsCrossed size={18} color="#FF6B35" /> },
-    { label: 'Healthy', icon: <Coffee size={18} color="#FF6B35" /> },
-    { label: 'Desserts', icon: <IceCream2 size={18} color="#FF6B35" /> },
-];
+interface Props {
+    categories: string[];
+    selectedCategory: string | null;
+    onSelect: (category: string | null) => void;
+}
 
-export const CategoryList: React.FC = () => {
+export const CategoryList: React.FC<Props> = ({ categories, selectedCategory, onSelect }) => {
+    if (categories.length === 0) return null;
+
     return (
         <View style={styles.container}>
             <Text style={styles.title}>Catégories</Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-                {categories.map((category) => (
-                    <TouchableOpacity key={category.label} style={styles.chip}>
-                        {category.icon}
-                        <Text style={styles.chipText}>{category.label}</Text>
-                    </TouchableOpacity>
-                ))}
+                {categories.map((category) => {
+                    const isActive = selectedCategory === category;
+                    return (
+                        <TouchableOpacity
+                            key={category}
+                            style={[styles.chip, isActive && styles.chipActive]}
+                            onPress={() => onSelect(isActive ? null : category)}
+                        >
+                            <Text style={[styles.chipText, isActive && styles.chipTextActive]}>
+                                {category}
+                            </Text>
+                        </TouchableOpacity>
+                    );
+                })}
             </ScrollView>
         </View>
     );
@@ -45,8 +52,14 @@ const styles = StyleSheet.create({
         borderRadius: 18,
         marginRight: 12,
     },
+    chipActive: {
+        backgroundColor: '#FF6B35',
+    },
     chipText: {
         color: '#FF6B35',
         fontWeight: '600',
-    }
+    },
+    chipTextActive: {
+        color: '#fff',
+    },
 });

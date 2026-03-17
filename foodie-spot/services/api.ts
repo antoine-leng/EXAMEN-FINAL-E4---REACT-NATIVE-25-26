@@ -366,6 +366,31 @@ export const orderAPI = {
     },
 }
 
+export const cartAPI = {
+    async validate(restaurantId: string, items: { menuItemId: string; quantity: number }[]): Promise<{
+        subtotal: number;
+        deliveryFee: number;
+        serviceFee: number;
+        total: number;
+    }> {
+        const response = await api.post('/cart/validate', { restaurantId, items });
+        return response.data.data;
+    },
+};
+
+export const promoAPI = {
+    async validate(code: string, subtotal: number): Promise<{
+        code: string;
+        discount: number | 'free_delivery';
+        type: 'percent' | 'fixed' | 'delivery';
+        description: string;
+        message: string;
+    }> {
+        const response = await api.post('/promos/validate', { code, subtotal });
+        return response.data.data;
+    },
+};
+
 export const reviewAPI = {
     async submitReview(payload: {
         orderId: string;

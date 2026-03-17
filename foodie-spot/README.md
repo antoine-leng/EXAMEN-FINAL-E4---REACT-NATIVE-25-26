@@ -23,7 +23,7 @@ Application mobile de livraison de repas développée avec React Native / Expo (
 
 - **Onboarding** — 3 slides affichés au premier lancement, passable, mémorisé
 - **Authentification** — login/register JWT avec refresh token et stockage sécurisé
-- **Accueil** — restaurants triés par distance GPS réelle (Haversine), pull-to-refresh, bannière promo
+- **Accueil** — restaurants triés par distance GPS réelle (Haversine), filtrage par catégorie (chip sélectionnable), pull-to-refresh, bannière promo
 - **Recherche** — recherche API debouncée (400 ms), filtres par cuisine, historique (max 10), suggestions client-side
 - **Détail restaurant** — skeleton loader, menu par catégorie, boutons appel/itinéraire/partage
 - **Détail plat** — fetch via param `restaurantId`, sélecteur de quantité, ajout panier AsyncStorage
